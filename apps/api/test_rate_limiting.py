@@ -1,6 +1,6 @@
 """
 LedgerPilot Rate Limiting Test Suite
-Verifies rate limiting enforcement on POST /api/v1/auth/join-org and POST /api/v1/organizations/{id}/password.
+Verifies rate limits and import size limits on public-facing API routes.
 """
 
 import uuid
@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.core.auth import get_current_user
 from app.core.db import get_db
 from app.models.user import User
+from app.models.organization_member import OrganizationMember
 
 client = TestClient(app)
 
@@ -66,5 +67,34 @@ def test_rate_limiting():
     finally:
         app.dependency_overrides.clear()
 
+
+def test_import_limits():
+    db = MagicMock()
+    db.query.return_value.filter.return_value.first.return_value = OrganizationMember(
+        role="accountant", status="active"
+    )
+    app.dependency_overrides[get_current_user] = mock_get_current_user
+    app.dependency_overrides[get_db] = lambda: db
+
+    try:
+        path = f"/api/v1/transactions/import?organization_id={uuid.uuid4()}"
+        header = b"vendor,amount,date\n"
+        oversized = b"x" * (5 * 1024 * 1024 + 1)
+        too_many_rows = header + b"Example,-1,2026-01-01\n" * 501
+        for content, expected_status in (
+            (oversized, 413),
+            (too_many_rows, 413),
+            (b"\xff", 400),
+            (header, 429),
+        ):
+            response = client.post(path, files={"file": ("demo.csv", content, "text/csv")})
+            assert response.status_code == expected_status
+        db.add.assert_not_called()
+        db.commit.assert_not_called()
+    finally:
+        app.dependency_overrides.clear()
+
+
 if __name__ == "__main__":
     test_rate_limiting()
+    test_import_limits()

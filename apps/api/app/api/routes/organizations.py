@@ -70,7 +70,7 @@ class ChatMessageResponse(BaseModel):
 
 
 class SetPasswordRequest(BaseModel):
-    new_password: str = Field(..., min_length=4, description="New organization joining password")
+    new_password: str = Field(..., min_length=12, description="New organization joining password")
 
 
 class InviteMemberRequest(BaseModel):
@@ -295,7 +295,7 @@ def set_organization_password(
     if not org:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found.")
 
-    org.password_hash = hash_password(payload.new_password.strip())
+    org.password_hash = hash_password(payload.new_password)
     db.commit()
 
     return {"status": "ok", "message": "Organization password updated successfully.", "has_password": True}

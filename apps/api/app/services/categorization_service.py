@@ -104,8 +104,8 @@ def categorize_transactions(
                     if valid:
                         llm_results = item_dict
                         break
-                except Exception as e:
-                    logger.warning(f"Categorization LLM call attempt {attempt + 1} failed: {e}")
+                except Exception:
+                    logger.warning("Categorization LLM call attempt %s failed", attempt + 1)
                     continue
         else:
             logger.warning("GEMINI_API_KEY is not configured. Categorization will fail closed.")

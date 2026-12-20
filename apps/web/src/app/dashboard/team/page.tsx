@@ -327,6 +327,7 @@ export default function OrganizationTeamPage() {
                     type={showPasswordText ? "text" : "password"}
                     required
                     value={newPasswordInput}
+                    minLength={12}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
                     placeholder="••••••••"
                     className="w-full bg-[#F8F7F2] border border-black/15 rounded-xl px-4 py-2.5 pr-10 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-black"

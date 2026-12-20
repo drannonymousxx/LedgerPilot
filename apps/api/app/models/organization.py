@@ -7,7 +7,7 @@ from app.core.db import Base
 
 
 def generate_invite_code() -> str:
-    return secrets.token_hex(6)
+    return secrets.token_urlsafe(24)
 
 
 class Organization(Base):

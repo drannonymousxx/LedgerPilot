@@ -51,7 +51,10 @@ export function CSVImportDropzone({ onImportSuccess }: CSVImportDropzoneProps) {
       <div className="text-center space-y-1">
         <h2 className="text-xl font-extrabold text-[#111111] tracking-tight">Import Transactions CSV</h2>
         <p className="text-xs text-black/60 font-medium">
-          Upload a bank/credit card CSV export containing vendor, amount, date, and description.
+          Upload a CSV (up to 5 MB and 500 transactions) containing vendor, amount, date, and description.
+        </p>
+        <p className="text-xs text-black/60">
+          If Gemini is configured, transaction details are sent to Google for categorization. Upload only data you are authorized to share.
         </p>
       </div>
 

@@ -1,10 +1,15 @@
+import csv
+import io
+from itertools import islice
 from typing import Optional, List
 from uuid import UUID
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db, SessionLocal
 from app.core.auth import get_current_user, get_current_org_membership
+from app.core.config import settings
+from app.core.limiter import limiter
 from app.models.user import User
 from app.models.organization import Organization
 from app.models.transaction import Transaction
@@ -20,6 +25,8 @@ from app.services.review_service import review_transaction
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
+MAX_CSV_BYTES = 5 * 1024 * 1024
+MAX_CSV_ROWS = 500
 
 def run_background_categorization(organization_id: UUID, transaction_ids: List[UUID]):
     """
@@ -34,7 +41,9 @@ def run_background_categorization(organization_id: UUID, transaction_ids: List[U
 
 
 @router.post("/import", response_model=CSVImportResponse, status_code=status.HTTP_200_OK)
+@limiter.limit(settings.RATE_LIMIT_IMPORT)
 async def import_transactions(
+    request: Request,
     background_tasks: BackgroundTasks,
     organization_id: UUID = Query(..., description="Target Organization ID"),
     file: UploadFile = File(...),
@@ -55,7 +64,18 @@ async def import_transactions(
             detail="Only CSV files are supported",
         )
 
-    content = await file.read()
+    content = await file.read(MAX_CSV_BYTES + 1)
+    if len(content) > MAX_CSV_BYTES:
+        raise HTTPException(status_code=413, detail="CSV files must be 5 MB or smaller")
+    try:
+        text_content = content.decode("utf-8-sig")
+        row_count = sum(1 for _ in islice(csv.reader(io.StringIO(text_content)), MAX_CSV_ROWS + 2))
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=400, detail="CSV files must be UTF-8 encoded")
+    except csv.Error:
+        raise HTTPException(status_code=400, detail="CSV file could not be parsed")
+    if row_count > MAX_CSV_ROWS + 1:
+        raise HTTPException(status_code=413, detail="CSV files must contain 500 transactions or fewer")
     import_response, imported_ids = import_transactions_csv(
         db=db, file_content=content, organization_id=organization_id
     )

@@ -10,17 +10,24 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.3",
-    "next": "^14.2.15",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "next": "15.5.31",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "autoprefixer": "^10.4.19",
     "postcss": "^8.4.38",
     "tailwindcss": "^3.4.3",
     "typescript": "^5.4.0"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.26"
+    },
+    "postcss-selector-parser": "6.1.5",
+    "source-map-js": "1.2.2"
   }
 }

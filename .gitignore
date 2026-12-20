@@ -5,9 +5,38 @@
 env.local
 !.env.example
 .env.local
+.envrc
+.npmrc
+.pypirc
+.netrc
+.vercel/
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
 
-
-
+# Local databases, backups and financial exports
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
+*.backup
+*.csv
+*.xlsx
+*.xls
+*.ofx
+*.qfx
+*.qbo
+*.pdf
+!demo-data/sample_transactions.csv
+!demo-data/qa_pdf_transactions.csv
+!demo-data/LedgerPilot_Fictional_Financial_Operations_Test.pdf
+private-data/
+local-data/
+exports/
 # Build artifacts & dependencies
 node_modules/
 .next/

@@ -5,6 +5,7 @@ missing secret behavior, and production environment safety gates.
 """
 
 import uuid
+from datetime import datetime, timedelta, timezone
 import jwt
 from fastapi import HTTPException
 from app.core.config import settings
@@ -20,7 +21,13 @@ def test_jwt_auth_security():
     user_email = "test.user@example.com"
 
     # Create valid signed JWT
-    valid_payload = {"sub": user_id, "email": user_email, "role": "authenticated"}
+    valid_payload = {
+        "sub": user_id,
+        "email": user_email,
+        "role": "authenticated",
+        "aud": "authenticated",
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+    }
     valid_token = jwt.encode(valid_payload, secret, algorithm="HS256")
 
     # Create forged JWT (signed with wrong secret)
@@ -86,9 +93,20 @@ def test_jwt_auth_security():
     assert prod_gate_failed, "Unverified token fallback allowed in production environment!"
     print("[PASS] Test 5: Production environment gate strictly blocks unverified fallback even if flag enabled.")
 
+    settings.ENVIRONMENT = "development"
+    try:
+        verify_supabase_token(valid_token)
+    except HTTPException as e:
+        assert e.status_code == 401
+    else:
+        raise AssertionError("Unverified JWT accepted in development")
+
+    settings.ENVIRONMENT = "test"
+    assert verify_supabase_token(valid_token)["sub"] == user_id
+
     # Reset settings to default
     settings.SUPABASE_JWT_SECRET = None
-    settings.ALLOW_UNVERIFIED_JWT = True  # Allowed for local offline e2e script execution
+    settings.ALLOW_UNVERIFIED_JWT = False
     settings.ENVIRONMENT = "development"
 
     print("==========================================================")

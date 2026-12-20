@@ -54,8 +54,8 @@ export default function AuthPage() {
       setActionError("Please enter an organization name");
       return;
     }
-    if (!orgPassword || orgPassword.length < 4) {
-      setActionError("Please enter an organization password (at least 4 characters)");
+    if (!orgPassword || orgPassword.length < 12) {
+      setActionError("Please enter an organization password (at least 12 characters)");
       return;
     }
     setActionError(null);
@@ -404,7 +404,6 @@ export default function AuthPage() {
                       </label>
                       <input
                         type="password"
-                        required
                         value={joinPassword}
                         onChange={(e) => setJoinPassword(e.target.value)}
                         placeholder="••••••••"
@@ -423,10 +422,9 @@ export default function AuthPage() {
                       >
                         <option value="accountant">Accountant (Transaction review & CSV import)</option>
                         <option value="viewer">Viewer (Read-only financial overview)</option>
-                        <option value="admin">Admin (Full administrative & finance access)</option>
                       </select>
                       <p className="text-[11px] text-black/50 mt-1">
-                        Note: Owner role cannot be self-assigned.
+                        Administrators must be invited. Password-free workspaces require an invite code.
                       </p>
                     </div>
 

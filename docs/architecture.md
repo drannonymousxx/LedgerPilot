@@ -4,7 +4,7 @@
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Frontend | Next.js 14 (App Router) + TypeScript + Tailwind | |
+| Frontend | Next.js 15 (App Router) + TypeScript + Tailwind | |
 | Backend | Python + FastAPI | Business logic, LLM orchestration |
 | Database | PostgreSQL (via SQLAlchemy + Alembic migrations) | System of record |
 | AI | Google Gemini API | Wrapped behind `apps/api/app/ai/llm_client.py`, never called directly from route handlers |
@@ -36,7 +36,7 @@ raw input → validation → LLM call (schema-constrained output)
 - **Every table with financial data has `organization_id`; every query must filter by it.** This is enforced by convention, not by RLS at this stage — code review is the safety net, so agents must never skip it.
 - Uploaded files (when documents feature is built) validated for MIME type and size before processing.
 - Secrets via `.env`, never committed. `.env.example` is the only committed env file.
-- LLM calls only ever see synthetic/demo data — never real credentials or PII beyond what's in the seeded dataset.
+- The public demo uses synthetic transaction data. When Gemini is configured, transaction IDs, vendor names, amounts, descriptions and category names are sent to Google for categorization. Private transaction data requires authorization before processing.
 
 ## Money representation
 All monetary values stored as `amount_cents` (BIGINT). Never use FLOAT/DECIMAL dollars in code or schema. Convert to display currency only at the frontend formatting layer.

@@ -52,14 +52,14 @@ class InitialInviteRequest(BaseModel):
 
 class CreateOrgRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=255, description="Organization name")
-    password: Optional[str] = Field(None, min_length=4, description="Organization password")
+    password: Optional[str] = Field(None, min_length=12, description="Organization password")
     initial_invitations: Optional[List[InitialInviteRequest]] = Field(default=[], description="Initial team member invitations")
 
 
 class JoinOrgRequest(BaseModel):
     invite_code_or_id: str = Field(..., min_length=1, description="Organization name, ID, or invite code")
     password: Optional[str] = Field(None, description="Organization joining password")
-    requested_role: Optional[str] = Field("accountant", description="Requested role (never owner)")
+    requested_role: Optional[str] = Field("accountant", description="Requested role (accountant or viewer)")
 
 
 class UpdateProfileRequest(BaseModel):
@@ -102,8 +102,9 @@ def get_auth_me(
         assigned_role = inv.invited_role if inv.invited_role in ["admin", "accountant", "viewer"] else "accountant"
 
         if existing_m:
-            existing_m.status = "active"
-            existing_m.role = assigned_role
+            if existing_m.status != "active" and existing_m.role != "owner":
+                existing_m.status = "active"
+                existing_m.role = assigned_role
         else:
             new_m = OrganizationMember(
                 organization_id=inv.organization_id,
@@ -224,21 +225,21 @@ def join_organization_auth(
 
     """
     Joins an existing organization using Organization Name, ID, or invite_code + password.
-    Enforces server-side security: users CANNOT self-assign 'owner' role.
+    Administrative roles must be assigned through an invitation.
     """
     query_str = payload.invite_code_or_id.strip()
 
-    # Reject attempt to self-assign Owner role
-    if payload.requested_role and payload.requested_role.strip().lower() == "owner":
+    requested_role = (payload.requested_role or "accountant").strip().lower()
+    if requested_role not in ("accountant", "viewer"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Forbidden: Joining users cannot self-assign the Owner role.",
+            detail="Only accountant and viewer roles may be selected when joining.",
         )
 
     # Find organization by invite code, name, or UUID ID
-    org = db.query(Organization).filter(
-        (Organization.invite_code == query_str) | (func.lower(Organization.name) == query_str.lower())
-    ).first()
+    org = db.query(Organization).filter(Organization.invite_code == query_str).first()
+    if not org:
+        org = db.query(Organization).filter(func.lower(Organization.name) == query_str.lower()).first()
     if not org:
         try:
             org_id = UUID(query_str)
@@ -259,8 +260,11 @@ def join_organization_auth(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid organization password. Access denied.",
             )
-
-    assigned_role = payload.requested_role if payload.requested_role in ["admin", "accountant", "viewer"] else "accountant"
+    elif org.invite_code != query_str:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="An invite code is required to join a workspace without a password.",
+        )
 
     # Check if membership already exists
     existing_member = (
@@ -274,10 +278,10 @@ def join_organization_auth(
 
     if existing_member:
         if existing_member.status != "active":
-            existing_member.status = "active"
-            existing_member.role = assigned_role
-            db.commit()
-            db.refresh(existing_member)
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Inactive memberships require a new invitation.",
+            )
         return OrgMembershipResponse(
             id=existing_member.id,
             organization_id=org.id,
@@ -292,7 +296,7 @@ def join_organization_auth(
     member = OrganizationMember(
         organization_id=org.id,
         user_id=current_user.id,
-        role=assigned_role,
+        role=requested_role,
         status="active",
     )
     db.add(member)

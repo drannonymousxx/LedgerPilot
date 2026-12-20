@@ -35,10 +35,13 @@ ledgerpilot/
 
 ## Environment variables
 ```
-DATABASE_URL=postgresql://user:pass@localhost:5432/ledgerpilot
-ANTHROPIC_API_KEY=
-JWT_SECRET=
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/ledgerpilot
+GEMINI_API_KEY=
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SUPABASE_JWT_SECRET=
 ENVIRONMENT=development
+ALLOW_UNVERIFIED_JWT=false
 ```
 Do not add `REDIS_URL`, `S3_*`, or OAuth client vars until the corresponding feature phase begins.
 

@@ -50,7 +50,7 @@ export function ProductFeatureGrid() {
       description: "See confirmed spend, category activity, approval progress, and financial trends from one clear dashboard.",
       cta: "Explore Overview",
       href: "/product/overview",
-      imageSrc: "/how it works/image copy 3.png",
+      imageSrc: "/how it works/image copy 4.png",
       alt: "LedgerPilot financial overview dashboard showing confirmed spending data",
       icon: (
         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -63,7 +63,7 @@ export function ProductFeatureGrid() {
       description: "Maintain a clear history of important financial decisions with traceable human actions and audit records.",
       cta: "Explore Controls",
       href: "/product/audit-controls",
-      imageSrc: "/how it works/image copy 4.png",
+      imageSrc: "/how it works/image.png",
       alt: "LedgerPilot audit and control interface showing traceable financial activity",
       icon: (
         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
